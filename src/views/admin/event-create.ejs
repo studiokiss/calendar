@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Nouvel événement - Kiss Calendar</title>
+  <style>
+    :root {
+      /* Backgrounds */
+      --bg-primary: #0a0a0a;
+      --bg-secondary: #141414;
+      --bg-tertiary: #1a1a1a;
+      --bg-elevated: #222222;
+
+      /* Text */
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1a1;
+      --text-tertiary: #666666;
+
+      /* Borders */
+      --border-color: #2a2a2a;
+      --border-hover: #3a3a3a;
+
+      /* CTA (Pure Blue) */
+      --cta: #0000FF;
+      --cta-hover: #0000CC;
+      --cta-muted: rgba(0, 0, 255, 0.1);
+
+      /* Status */
+      --success: #22c55e;
+      --success-muted: rgba(34, 197, 94, 0.1);
+      --error: #ef4444;
+      --error-muted: rgba(239, 68, 68, 0.1);
+
+      /* Radius */
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+
+      /* Transitions */
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.2s ease;
+
+      /* Typography - System fonts for CSP compliance */
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'SF Mono', Monaco, Consolas, 'Courier New', monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Focus States */
+    *:focus-visible {
+      outline: 2px solid var(--cta);
+      outline-offset: 2px;
+    }
+
+    *:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      background-color: rgba(10, 10, 10, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-logo {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-nav a {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+    }
+
+    .header-nav a:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-tertiary);
+    }
+
+    .btn-logout {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-family: inherit;
+    }
+
+    .btn-logout:hover {
+      color: var(--text-secondary);
+      border-color: var(--border-hover);
+    }
+
+    /* Main Container */
+    .page-container {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 120px 24px 60px;
+    }
+
+    /* Card */
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Card Header */
+    .card-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 18px;
+      background: linear-gradient(135deg, var(--cta-muted), rgba(0, 0, 255, 0.05));
+      border: 1px solid rgba(0, 0, 255, 0.15);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-icon svg {
+      width: 24px;
+      height: 24px;
+      color: var(--cta);
+    }
+
+    .card-title {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      letter-spacing: -0.03em;
+    }
+
+    .card-subtitle {
+      font-size: 14px;
+      color: var(--text-tertiary);
+    }
+
+    /* Alert */
+    .alert-error {
+      padding: 14px 16px;
+      background-color: var(--error-muted);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: var(--radius-md);
+      color: var(--error);
+      font-size: 13px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alert-error svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Form */
+    .form-section {
+      margin-bottom: 28px;
+    }
+
+    .form-section:last-of-type {
+      margin-bottom: 32px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-tertiary);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .label-optional {
+      font-weight: 400;
+      color: var(--text-tertiary);
+    }
+
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .input:hover {
+      border-color: var(--border-hover);
+    }
+
+    .input:focus {
+      border-color: var(--cta);
+      box-shadow: 0 0 0 3px var(--cta-muted);
+    }
+
+    .input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .textarea {
+      width: 100%;
+      padding: 14px 16px;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.6;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .textarea:hover {
+      border-color: var(--border-hover);
+    }
+
+    .textarea:focus {
+      border-color: var(--cta);
+      box-shadow: 0 0 0 3px var(--cta-muted);
+    }
+
+    .textarea::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    /* Calendar */
+    .calendar-container {
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .calendar-month {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-transform: capitalize;
+    }
+
+    .calendar-nav {
+      display: flex;
+      gap: 6px;
+    }
+
+    .calendar-nav-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .calendar-nav-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .calendar-nav-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .calendar-weekdays span {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 8px 0;
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background-color: var(--bg-secondary);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .calendar-day:hover:not(.past):not(.empty) {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hover);
+    }
+
+    .calendar-day.selected {
+      background-color: var(--cta);
+      color: white;
+      border-color: var(--cta);
+    }
+
+    .calendar-day.selected:hover {
+      background-color: var(--cta-hover);
+      border-color: var(--cta-hover);
+    }
+
+    .calendar-day.past {
+      color: var(--text-tertiary);
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .calendar-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .calendar-day.today:not(.selected) {
+      border-color: var(--cta);
+    }
+
+    /* Selected Dates */
+    .selected-dates {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .selected-dates-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .selected-dates-count {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .selected-dates-count strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .selected-dates-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .date-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .date-tag:hover {
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    .date-tag svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    /* Time Range */
+    .time-range {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .select {
+      width: 100%;
+      padding: 12px 14px;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 40px;
+    }
+
+    .select:hover {
+      border-color: var(--border-hover);
+    }
+
+    .select:focus {
+      border-color: var(--cta);
+      box-shadow: 0 0 0 3px var(--cta-muted);
+    }
+
+    /* Webhook Section */
+    .form-hint {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-bottom: 16px;
+    }
+
+    /* Form Actions */
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      padding-top: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      text-decoration: none;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hover);
+    }
+
+    .btn-primary {
+      background-color: var(--cta);
+      color: white;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--cta-hover);
+    }
+
+    .btn-primary:disabled {
+      background-color: var(--bg-tertiary);
+      color: var(--text-tertiary);
+      cursor: not-allowed;
+    }
+
+    /* Responsive */
+    @media (max-width: 560px) {
+      .card {
+        padding: 24px;
+        border-radius: var(--radius-lg);
+      }
+
+      .page-container {
+        padding: 100px 16px 40px;
+      }
+
+      .time-range {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <a href="/admin/dashboard" class="header-logo">Kiss Calendar</a>
+    <nav class="header-nav">
+      <a href="/admin/dashboard">Dashboard</a>
+      <a href="/admin/events">Événements</a>
+      <form method="POST" action="/admin/logout" style="display: inline;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn-logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Déconnexion
+        </button>
+      </form>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <div class="page-container">
+    <div class="card">
+      <!-- Card Header -->
+      <div class="card-header">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+            <line x1="12" y1="14" x2="12" y2="18"/>
+            <line x1="10" y1="16" x2="14" y2="16"/>
+          </svg>
+        </div>
+        <h1 class="card-title">Nouvel événement</h1>
+        <p class="card-subtitle">Créez un sondage de disponibilités</p>
+      </div>
+
+      <!-- Error Alert -->
+      <% if (error) { %>
+        <div class="alert-error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <%= error %>
+        </div>
+      <% } %>
+
+      <!-- Form -->
+      <form method="POST" action="/admin/events" id="eventForm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <!-- Section: Informations -->
+        <div class="form-section">
+          <div class="section-title">Informations</div>
+
+          <div class="form-group">
+            <label for="title" class="label">Titre de l'événement</label>
+            <input
+              type="text"
+              id="title"
+              name="title"
+              class="input"
+              required
+              maxlength="200"
+              placeholder="Ex: Réunion d'équipe"
+              value="<%= formData?.title || '' %>"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="description" class="label">
+              Description <span class="label-optional">(optionnel)</span>
+            </label>
+            <textarea
+              id="description"
+              name="description"
+              class="textarea"
+              maxlength="2000"
+              placeholder="Ajoutez des détails sur l'événement..."
+            ><%= formData?.description || '' %></textarea>
+          </div>
+        </div>
+
+        <!-- Section: Dates -->
+        <div class="form-section">
+          <div class="section-title">Dates proposées</div>
+
+          <div class="calendar-container">
+            <div class="calendar-header">
+              <span class="calendar-month" id="currentMonth"></span>
+              <div class="calendar-nav">
+                <button type="button" class="calendar-nav-btn" data-delta="-1" aria-label="Mois précédent">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"/>
+                  </svg>
+                </button>
+                <button type="button" class="calendar-nav-btn" data-delta="1" aria-label="Mois suivant">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="calendarGrid"></div>
+          </div>
+
+          <div class="selected-dates" id="selectedDatesSection" style="display: none;">
+            <div class="selected-dates-header">
+              <span class="selected-dates-count"><strong id="selectedCount">0</strong> date(s) sélectionnée(s)</span>
+            </div>
+            <div class="selected-dates-list" id="selectedDatesList"></div>
+          </div>
+
+          <input type="hidden" id="datesInput" name="dates" value="">
+        </div>
+
+        <!-- Section: Horaires -->
+        <div class="form-section">
+          <div class="section-title">Plage horaire</div>
+
+          <div class="time-range">
+            <div class="form-group">
+              <label for="timeStart" class="label">Début</label>
+              <select id="timeStart" name="timeStart" class="select" required>
+                <% for (let h = 0; h < 24; h++) { %>
+                  <% for (let m = 0; m < 60; m += 30) { %>
+                    <% const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; %>
+                    <option value="<%= time %>" <%= time === '09:00' ? 'selected' : '' %>><%= time %></option>
+                  <% } %>
+                <% } %>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="timeEnd" class="label">Fin</label>
+              <select id="timeEnd" name="timeEnd" class="select" required>
+                <% for (let h = 0; h < 24; h++) { %>
+                  <% for (let m = 0; m < 60; m += 30) { %>
+                    <% const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; %>
+                    <option value="<%= time %>" <%= time === '18:00' ? 'selected' : '' %>><%= time %></option>
+                  <% } %>
+                <% } %>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Webhook -->
+        <div class="form-section">
+          <div class="section-title">Notification</div>
+          <p class="form-hint">Recevez une notification à chaque nouvelle réponse via webhook.</p>
+
+          <div class="form-group">
+            <label for="webhookUrl" class="label">
+              URL de webhook <span class="label-optional">(optionnel)</span>
+            </label>
+            <input
+              type="url"
+              id="webhookUrl"
+              name="webhookUrl"
+              class="input"
+              placeholder="https://example.com/webhook"
+              value="<%= formData?.webhookUrl || '' %>"
+            >
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <a href="/admin/events" class="btn btn-secondary">Annuler</a>
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 4px;">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Créer l'événement
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/js/event-create.js"></script>
+</body>
+</html>

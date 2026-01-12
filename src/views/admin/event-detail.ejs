@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= escapeHtml(event.title) %> - Kiss Calendar</title>
+  <style>
+    :root {
+      /* Backgrounds */
+      --bg-primary: #0a0a0a;
+      --bg-secondary: #141414;
+      --bg-tertiary: #1a1a1a;
+      --bg-elevated: #222222;
+
+      /* Text */
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1a1;
+      --text-tertiary: #666666;
+
+      /* Borders */
+      --border-color: #2a2a2a;
+      --border-hover: #3a3a3a;
+
+      /* CTA (Pure Blue) */
+      --cta: #0000FF;
+      --cta-hover: #0000CC;
+      --cta-muted: rgba(0, 0, 255, 0.1);
+
+      /* Status */
+      --success: #22c55e;
+      --success-muted: rgba(34, 197, 94, 0.1);
+      --error: #ef4444;
+      --error-muted: rgba(239, 68, 68, 0.1);
+      --warning: #f59e0b;
+
+      /* Heatmap */
+      --heat-0: var(--bg-tertiary);
+      --heat-1: rgba(34, 197, 94, 0.2);
+      --heat-2: rgba(34, 197, 94, 0.4);
+      --heat-3: rgba(34, 197, 94, 0.6);
+      --heat-4: rgba(34, 197, 94, 0.85);
+
+      /* Radius */
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+
+      /* Transitions */
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.2s ease;
+
+      /* Typography */
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'SF Mono', Monaco, Consolas, 'Courier New', monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Focus States */
+    *:focus-visible {
+      outline: 2px solid var(--cta);
+      outline-offset: 2px;
+    }
+
+    *:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      background-color: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-logo {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-nav a {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+    }
+
+    .header-nav a:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-tertiary);
+    }
+
+    .btn-logout {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-family: inherit;
+    }
+
+    .btn-logout:hover {
+      color: var(--text-secondary);
+      border-color: var(--border-hover);
+    }
+
+    /* Main Layout */
+    .main-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 100px 24px 60px;
+    }
+
+    /* Page Header */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 32px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background-color: var(--bg-tertiary);
+    }
+
+    .back-link svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      text-decoration: none;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-tertiary);
+      border-color: var(--border-hover);
+    }
+
+    .btn-danger {
+      background-color: var(--error-muted);
+      color: var(--error);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-danger:hover {
+      background-color: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Alert */
+    .alert-success {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background-color: var(--success-muted);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      border-radius: var(--radius-lg);
+      color: var(--success);
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 28px;
+      animation: slideDown 0.3s ease-out;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .alert-success svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Event Title Section */
+    .event-title-section {
+      margin-bottom: 32px;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .event-title {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .event-description {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 600px;
+    }
+
+    /* Card */
+    .card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      margin-bottom: 24px;
+      animation: fadeIn 0.4s ease-out backwards;
+    }
+
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.1s; }
+    .card:nth-child(4) { animation-delay: 0.15s; }
+    .card:nth-child(5) { animation-delay: 0.2s; }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .badge-success {
+      background-color: var(--success-muted);
+      border-color: rgba(34, 197, 94, 0.2);
+      color: var(--success);
+    }
+
+    /* Share Link */
+    .share-container {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .share-url-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .share-url-box code {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-copy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 20px;
+      background-color: var(--cta);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn-copy:hover {
+      background-color: var(--cta-hover);
+    }
+
+    .btn-copy.copied {
+      background-color: var(--success);
+    }
+
+    .btn-copy svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    #checkIcon {
+      display: none;
+    }
+
+    /* Best Slots */
+    .best-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .best-slot {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, var(--success-muted), rgba(34, 197, 94, 0.05));
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--success);
+    }
+
+    .best-slot svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Heatmap */
+    .heatmap-wrapper {
+      overflow-x: auto;
+      margin: 0 -24px;
+      padding: 0 24px;
+    }
+
+    .heatmap {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 3px;
+      min-width: 500px;
+    }
+
+    .heatmap th {
+      padding: 10px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .heatmap th:first-child {
+      text-align: right;
+      padding-right: 16px;
+    }
+
+    .heatmap td {
+      padding: 0;
+      text-align: center;
+    }
+
+    .time-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: right;
+      padding-right: 16px !important;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+
+    .heatmap-cell {
+      width: 44px;
+      height: 32px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      border-radius: var(--radius-sm);
+      transition: transform var(--transition-fast);
+      cursor: default;
+    }
+
+    .heatmap-cell:hover {
+      transform: scale(1.08);
+    }
+
+    .intensity-0 { background-color: var(--heat-0); }
+    .intensity-1 { background-color: var(--heat-1); color: rgba(34, 197, 94, 0.8); }
+    .intensity-2 { background-color: var(--heat-2); color: rgba(34, 197, 94, 0.9); }
+    .intensity-3 { background-color: var(--heat-3); color: #fff; }
+    .intensity-4 { background-color: var(--heat-4); color: #fff; }
+
+    /* Heatmap Legend */
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .heatmap-legend span {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .legend-cell {
+      width: 24px;
+      height: 16px;
+      border-radius: 3px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .empty-state-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      background-color: var(--bg-tertiary);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state-icon svg {
+      width: 28px;
+      height: 28px;
+      color: var(--text-tertiary);
+    }
+
+    .empty-state-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .empty-state-text {
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    /* Participants Table */
+    .table-wrapper {
+      overflow-x: auto;
+      margin: 0 -24px;
+      padding: 0 24px;
+    }
+
+    .participants-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 400px;
+    }
+
+    .participants-table th {
+      padding: 12px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .participants-table td {
+      padding: 14px 16px;
+      font-size: 14px;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .participants-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .participants-table tr:hover td {
+      background-color: var(--bg-tertiary);
+    }
+
+    .participant-name {
+      font-weight: 500;
+    }
+
+    .participant-email {
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .participant-date {
+      color: var(--text-tertiary);
+      font-size: 13px;
+      font-family: var(--font-mono);
+    }
+
+    /* Webhook Section */
+    .webhook-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background-color: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      margin-bottom: 20px;
+    }
+
+    .webhook-url {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 70%;
+    }
+
+    .webhook-logs-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      margin-bottom: 12px;
+    }
+
+    .webhook-log {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background-color: var(--bg-tertiary);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .webhook-log:last-child {
+      margin-bottom: 0;
+    }
+
+    .log-status {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .webhook-log.success .log-status {
+      background-color: var(--success-muted);
+      color: var(--success);
+    }
+
+    .webhook-log.error .log-status {
+      background-color: var(--error-muted);
+      color: var(--error);
+    }
+
+    .log-time {
+      color: var(--text-tertiary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .log-details {
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .log-duration {
+      color: var(--text-tertiary);
+      font-size: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .main-container {
+        padding: 90px 16px 40px;
+      }
+
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .event-title {
+        font-size: 22px;
+      }
+
+      .share-container {
+        flex-direction: column;
+      }
+
+      .btn-copy {
+        width: 100%;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      .heatmap-wrapper,
+      .table-wrapper {
+        margin: 0 -20px;
+        padding: 0 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <a href="/admin/dashboard" class="header-logo">Kiss Calendar</a>
+    <nav class="header-nav">
+      <a href="/admin/dashboard">Dashboard</a>
+      <a href="/admin/events">Événements</a>
+      <form method="POST" action="/admin/logout" style="display: inline;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn-logout">Déconnexion</button>
+      </form>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <!-- Page Header -->
+    <div class="page-header">
+      <a href="/admin/events" class="back-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Retour aux événements
+      </a>
+      <div class="header-actions">
+        <a href="/admin/events/<%= event.id %>/edit" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Modifier
+        </a>
+        <form method="POST" action="/admin/events/<%= event.id %>/delete" id="deleteForm" style="display: inline;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="btn btn-danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+            Supprimer
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Success Alert -->
+    <% if (typeof created !== 'undefined' && created) { %>
+      <div class="alert-success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Événement créé avec succès ! Partagez le lien ci-dessous pour recevoir les réponses.
+      </div>
+    <% } %>
+
+    <!-- Event Title -->
+    <div class="event-title-section">
+      <h1 class="event-title"><%= escapeHtml(event.title) %></h1>
+      <% if (event.description) { %>
+        <p class="event-description"><%= escapeHtml(event.description) %></p>
+      <% } %>
+    </div>
+
+    <!-- Share Link Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Lien de partage</span>
+      </div>
+      <div class="share-container">
+        <div class="share-url-box">
+          <code id="shareUrl"><%= baseUrl %>/e/<%= event.shareToken %></code>
+        </div>
+        <button type="button" class="btn-copy" id="copyBtn">
+          <svg id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <svg id="checkIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Copier
+        </button>
+      </div>
+    </div>
+
+    <!-- Availability Heatmap Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Disponibilités</span>
+        <span class="badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <%= event.availabilityMatrix.totalParticipants %> participant<%= event.availabilityMatrix.totalParticipants !== 1 ? 's' : '' %>
+        </span>
+      </div>
+
+      <% if (event.availabilityMatrix.totalParticipants > 0) { %>
+        <% if (event.availabilityMatrix.bestSlots && event.availabilityMatrix.bestSlots.length > 0) { %>
+          <div class="best-slots">
+            <% event.availabilityMatrix.bestSlots.slice(0, 3).forEach(function(slot) { %>
+              <span class="best-slot">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <%= new Date(slot.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) %>
+                à <%= slot.timeSlot %>
+              </span>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <div class="heatmap-wrapper">
+          <table class="heatmap">
+            <thead>
+              <tr>
+                <th></th>
+                <% event.availabilityMatrix.dates.forEach(function(date) { %>
+                  <th><%= new Date(date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }) %></th>
+                <% }) %>
+              </tr>
+            </thead>
+            <tbody>
+              <% event.availabilityMatrix.timeSlots.forEach(function(slot) { %>
+                <tr>
+                  <td class="time-label"><%= slot %></td>
+                  <% event.availabilityMatrix.dates.forEach(function(date) { %>
+                    <% const count = (event.availabilityMatrix.matrix[date] && event.availabilityMatrix.matrix[date][slot]) || 0; %>
+                    <% const total = event.availabilityMatrix.totalParticipants; %>
+                    <% const intensity = total > 0 ? Math.min(4, Math.floor((count / total) * 5)) : 0; %>
+                    <td class="heatmap-cell intensity-<%= intensity %>" title="<%= count %>/<%= total %> participants"></td>
+                  <% }) %>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="heatmap-legend">
+          <span>0</span>
+          <span class="legend-cell intensity-0"></span>
+          <span class="legend-cell intensity-1"></span>
+          <span class="legend-cell intensity-2"></span>
+          <span class="legend-cell intensity-3"></span>
+          <span class="legend-cell intensity-4"></span>
+          <span>Tous</span>
+        </div>
+      <% } else { %>
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <p class="empty-state-title">Aucun participant pour le moment</p>
+          <p class="empty-state-text">Partagez le lien ci-dessus pour recevoir des réponses</p>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Participants Card -->
+    <% if (event.participants && event.participants.length > 0) { %>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Liste des participants</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="participants-table">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Date de réponse</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% event.participants.forEach(function(p) { %>
+                <tr>
+                  <td class="participant-name"><%= escapeHtml(p.name) %></td>
+                  <td class="participant-email"><%= p.email ? escapeHtml(p.email) : '—' %></td>
+                  <td class="participant-date"><%= new Date(p.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Webhook Card -->
+    <% if (event.webhookUrl) { %>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Webhook</span>
+          <span class="badge badge-success">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="12" r="6"/>
+            </svg>
+            Actif
+          </span>
+        </div>
+
+        <div class="webhook-info">
+          <span class="webhook-url"><%= escapeHtml(event.webhookUrl) %></span>
+        </div>
+
+        <% if (event.webhookLogs && event.webhookLogs.length > 0) { %>
+          <div class="webhook-logs-title">Dernières notifications</div>
+          <% event.webhookLogs.forEach(function(log) { %>
+            <div class="webhook-log <%= log.success ? 'success' : 'error' %>">
+              <span class="log-status">
+                <% if (log.success) { %>✓<% } else { %>✗<% } %>
+              </span>
+              <span class="log-time"><%= new Date(log.createdAt).toLocaleString('fr-FR') %></span>
+              <span class="log-details">
+                <%= log.success ? log.statusCode + ' OK' : escapeHtml(log.errorMessage) %>
+              </span>
+              <span class="log-duration"><%= log.duration %>ms</span>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    <% } %>
+  </main>
+
+  <script src="/assets/js/event-detail.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+# =============================================================================
+# Calendar - Docker Compose Configuration
+# =============================================================================
+# Usage:
+#   docker compose up -d
+#   docker compose logs -f
+#   docker compose down
+
+services:
+  calendar:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: calendar
+    ports:
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - calendar-data:/app/data
+      - calendar-logs:/app/logs
+      - calendar-backups:/app/backups
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_PATH=/app/data/calendar.db
+      - SESSION_SECRET=${SESSION_SECRET:?Session secret is required}
+      - JWT_SECRET=${JWT_SECRET:?JWT secret is required}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD_HASH=${ADMIN_PASSWORD_HASH:?Admin password hash is required}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:?Webhook secret is required}
+      - TRUST_PROXY=1
+      - LOG_LEVEL=info
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  calendar-data:
+    driver: local
+  calendar-logs:
+    driver: local
+  calendar-backups:
+    driver: local

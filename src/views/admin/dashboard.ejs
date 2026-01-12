@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dashboard - Kiss Calendar</title>
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+</head>
+<body>
+  <div class="dashboard">
+    <header class="dashboard-header">
+      <a href="/admin/dashboard" class="dashboard-logo">Kiss Calendar</a>
+      <nav class="dashboard-nav">
+        <a href="/admin/events/create" class="btn btn-primary" style="padding: 8px 16px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Nouveau
+        </a>
+        <form method="POST" action="/admin/logout" style="display: inline;">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <button type="submit" class="btn btn-ghost" aria-label="Deconnexion">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
+        </form>
+      </nav>
+    </header>
+
+    <main class="dashboard-content">
+      <h1 class="dashboard-title">Dashboard</h1>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value"><%= stats.totalEvents %></div>
+          <div class="stat-label">Evenements</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"><%= stats.activeEvents %></div>
+          <div class="stat-label">Actifs</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"><%= stats.totalParticipants %></div>
+          <div class="stat-label">Participants</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"><%= stats.totalWebhooks %></div>
+          <div class="stat-label">Webhooks</div>
+        </div>
+      </div>
+
+      <section>
+        <h2 class="text-lg font-semibold mb-4">Evenements recents</h2>
+
+        <% if (stats.recentEvents.length > 0) { %>
+          <div class="event-list">
+            <% stats.recentEvents.forEach(event => { %>
+              <a href="/admin/events/<%= event.id %>" class="event-item">
+                <div>
+                  <div class="event-item-title"><%= escapeHtml(event.title) %></div>
+                  <div class="event-item-meta">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: inline-block; vertical-align: middle; margin-right: 4px;">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                    </svg>
+                    <%= event.participantCount %> participant<%= event.participantCount !== 1 ? 's' : '' %>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <% if (event.hasNewResponses) { %>
+                    <span class="badge badge-success">Nouveau</span>
+                  <% } %>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-tertiary);">
+                    <polyline points="9 18 15 12 9 6"/>
+                  </svg>
+                </div>
+              </a>
+            <% }) %>
+          </div>
+
+          <div class="mt-4">
+            <a href="/admin/events" class="btn btn-secondary" style="width: auto;">
+              Voir tous les evenements
+            </a>
+          </div>
+        <% } else { %>
+          <div class="info-box text-center" style="padding: 32px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 16px; color: var(--text-tertiary);">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <p class="mb-4" style="color: var(--text-secondary);">Aucun evenement pour le moment</p>
+            <a href="/admin/events/create" class="btn btn-primary" style="width: auto;">Creer un evenement</a>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>

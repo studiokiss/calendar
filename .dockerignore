@@ -1,0 +1,47 @@
+# Dependencies
+node_modules
+
+# Build output (will be rebuilt in container)
+dist
+
+# Data and logs (use volumes)
+data
+logs
+backups
+*.db
+*.db-wal
+*.db-shm
+
+# Development files
+.env
+.env.local
+.env.*.local
+.git
+.gitignore
+.vscode
+.idea
+*.log
+
+# Test files
+tests
+coverage
+*.test.ts
+*.spec.ts
+vitest.config.ts
+
+# Documentation
+docs
+*.md
+!README.md
+
+# Archive
+_archive
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Misc
+.claude
+*.tgz
+npm-debug.log*

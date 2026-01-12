@@ -1,0 +1,68 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+build/
+
+# Testing
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pino-*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Database
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/*.db.backup*
+*.sqlite
+*.sqlite3
+
+# Backups
+backup-prod/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+*~
+
+# TypeScript
+*.tsbuildinfo
+
+# Misc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Claude
+.claude/
+
+# Archive
+_archive/
+
+# Docs (internal)
+docs/
+
+# Example embedded repos
+exemple/*/app/
+
+# Deploy
+.deploy-node/
