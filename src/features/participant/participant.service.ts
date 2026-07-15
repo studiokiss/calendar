@@ -188,6 +188,57 @@ export class ParticipantService {
   }
 
   /**
+   * Replace a participant's availabilities from the admin panel.
+   * Ownership is checked against the event's creator (not the share token).
+   */
+  async updateAvailabilitiesByAdmin(
+    eventId: string,
+    participantId: string,
+    userId: string,
+    availabilities: Availabilities
+  ): Promise<ParticipantDetail> {
+    const event = await eventRepository.findById(eventId);
+    if (event?.createdBy !== userId) {
+      throw AppError.notFound('Event not found');
+    }
+
+    const participant = await participantRepository.findById(participantId);
+    if (participant?.eventId !== eventId) {
+      throw AppError.notFound('Participant not found');
+    }
+
+    const records = this.flattenAvailabilities(participantId, availabilities);
+    await participantRepository.replaceAvailabilities(participantId, records);
+
+    logger.info({ participantId, eventId, userId }, 'Participant availabilities updated by admin');
+
+    const participantCount = await participantRepository.countByEvent(eventId);
+    void webhookService.send(eventId, 'participant.updated', {
+      eventId,
+      eventTitle: event.title,
+      shareToken: event.shareToken,
+      participant: {
+        id: participantId,
+        name: participant.name,
+        email: sanitizeEmailForWebhook(participant.email),
+        availabilities,
+      },
+      totalParticipants: participantCount,
+    });
+
+    return {
+      id: participantId,
+      name: participant.name,
+      email: participant.email,
+      availabilities,
+      createdAt: participant.createdAt instanceof Date
+        ? participant.createdAt.toISOString()
+        : new Date(participant.createdAt).toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  /**
    * Delete a participant (admin only via API)
    */
   async delete(eventId: string, participantId: string, userId: string): Promise<void> {

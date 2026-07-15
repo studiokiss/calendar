@@ -85,6 +85,19 @@ export const tokenAndParticipantIdSchema = shareTokenSchema.extend({
   id: z.string().min(1, 'ID requis'),
 });
 
+// Édition inline côté admin : /admin/events/:id/participants/:pid
+const idHex32 = z.string().length(32).regex(/^[a-f0-9]+$/, 'ID invalide');
+
+export const adminParticipantParamsSchema = z.object({
+  id: idHex32,
+  pid: idHex32,
+});
+
+export const adminUpdateAvailabilitiesSchema = z.object({
+  availabilities: availabilitiesSchema,
+  _csrf: z.string().optional(),
+});
+
 export type CreateParticipantInput = z.infer<typeof createParticipantSchema>;
 export type UpdateParticipantInput = z.infer<typeof updateParticipantSchema>;
 export type Availabilities = z.infer<typeof availabilitiesSchema>;
