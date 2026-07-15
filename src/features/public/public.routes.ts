@@ -211,22 +211,26 @@ publicRoutes.post(
         p => p.name.toLowerCase() === name.toLowerCase()
       );
 
+      let participantId: string;
       if (existingParticipant) {
         // Update existing participant
-        await participantService.update(token, existingParticipant.id, {
+        const updated = await participantService.update(token, existingParticipant.id, {
           email,
           availabilities: availability,
         });
+        participantId = updated.id;
       } else {
         // Create new participant
-        await participantService.create(token, {
+        const created = await participantService.create(token, {
           name,
           email,
           availabilities: availability,
         });
+        participantId = created.id;
       }
 
-      res.redirect(`/e/${token}?success=true`);
+      // pid permet au client de mémoriser le participant (localStorage) pour la ré-édition
+      res.redirect(`/e/${token}?success=true&pid=${participantId}`);
     } catch (error) {
       next(error);
     }

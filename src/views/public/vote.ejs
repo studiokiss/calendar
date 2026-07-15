@@ -163,7 +163,12 @@
         </div>
       <% } %>
 
-      <form method="POST" action="/e/<%= token %>" id="voteForm">
+      <div class="alert alert-info" id="editBanner" role="status" hidden style="align-items: center; justify-content: space-between; gap: 12px;">
+        <span>Vous modifiez vos réponses<span id="editBannerName"></span>.</span>
+        <button type="button" id="editReset" class="btn btn-ghost" style="flex-shrink: 0;">Ce n'est pas vous ?</button>
+      </div>
+
+      <form method="POST" action="/e/<%= token %>" id="voteForm" data-token="<%= token %>">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <div class="form-group">
@@ -262,7 +267,7 @@
         <% } %>
 
         <div class="mt-6">
-          <button type="submit" class="btn btn-primary">Enregistrer mes disponibilites</button>
+          <button type="submit" class="btn btn-primary" id="voteSubmit">Enregistrer mes disponibilites</button>
         </div>
       </form>
     </div>
