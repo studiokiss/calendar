@@ -78,6 +78,13 @@ export const shareTokenSchema = z.object({
     .regex(/^[a-zA-Z0-9_-]+$/, 'Token invalide'),
 });
 
+// Params combinés : le middleware validate remplace req.params par le résultat
+// parsé (zod strippe les clés inconnues), donc chaîner deux validateurs 'params'
+// perdrait le premier. On valide token + id en une seule passe.
+export const tokenAndParticipantIdSchema = shareTokenSchema.extend({
+  id: z.string().min(1, 'ID requis'),
+});
+
 export type CreateParticipantInput = z.infer<typeof createParticipantSchema>;
 export type UpdateParticipantInput = z.infer<typeof updateParticipantSchema>;
 export type Availabilities = z.infer<typeof availabilitiesSchema>;

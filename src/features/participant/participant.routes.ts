@@ -4,8 +4,8 @@ import { participantService } from './participant.service.js';
 import {
   createParticipantSchema,
   updateParticipantSchema,
-  participantIdSchema,
   shareTokenSchema,
+  tokenAndParticipantIdSchema,
   type CreateParticipantInput,
   type UpdateParticipantInput,
 } from './participant.validators.js';
@@ -63,8 +63,7 @@ participantRoutes.get(
 // PUT /e/:token/participants/:id - Update participant
 participantRoutes.put(
   '/:token/participants/:id',
-  validate(shareTokenSchema, 'params'),
-  validate(participantIdSchema, 'params'),
+  validate(tokenAndParticipantIdSchema, 'params'),
   validate(updateParticipantSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -86,8 +85,7 @@ participantRoutes.put(
 // GET /e/:token/participants/:id - Get single participant (public)
 participantRoutes.get(
   '/:token/participants/:id',
-  validate(shareTokenSchema, 'params'),
-  validate(participantIdSchema, 'params'),
+  validate(tokenAndParticipantIdSchema, 'params'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const participantId = req.params.id as string;
