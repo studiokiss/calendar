@@ -179,6 +179,7 @@ adminRoutes.get(
         event,
         csrfToken: req.csrfToken,
         error: null,
+        escapeHtml,
       });
     } catch (error) {
       next(error);
