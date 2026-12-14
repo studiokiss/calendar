@@ -286,13 +286,18 @@ export class ParticipantService {
   }
 
   /**
-   * Get participant by ID with availabilities
+   * Get a participant of the event behind this share token (public).
+   * A valid token must not give access to participants of other events.
    */
-  async getById(participantId: string): Promise<ParticipantDetail | null> {
-    const participant = await participantRepository.findByIdWithAvailabilities(participantId);
+  async getByShareToken(shareToken: string, participantId: string): Promise<ParticipantDetail> {
+    const event = await eventRepository.findByShareToken(shareToken);
+    if (!event) {
+      throw AppError.notFound('Event not found');
+    }
 
-    if (!participant) {
-      return null;
+    const participant = await participantRepository.findByIdWithAvailabilities(participantId);
+    if (participant?.eventId !== event.id) {
+      throw AppError.notFound('Participant not found');
     }
 
     return {

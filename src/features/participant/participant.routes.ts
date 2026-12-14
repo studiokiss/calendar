@@ -11,7 +11,6 @@ import {
 } from './participant.validators.js';
 import { validate } from '../../infrastructure/http/middlewares/validate.middleware.js';
 import { publicRateLimit, participantCreateRateLimit } from '../../infrastructure/http/middlewares/rate-limit.middleware.js';
-import { AppError } from '../../shared/errors/index.js';
 
 // Public participant routes (no auth - accessed via share token)
 export const participantRoutes = Router();
@@ -88,12 +87,9 @@ participantRoutes.get(
   validate(tokenAndParticipantIdSchema, 'params'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const token = req.params.token as string;
       const participantId = req.params.id as string;
-      const participant = await participantService.getById(participantId);
-
-      if (!participant) {
-        throw AppError.notFound('Participant not found');
-      }
+      const participant = await participantService.getByShareToken(token, participantId);
 
       // Don't expose email in public API
       res.json({
