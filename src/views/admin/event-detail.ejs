@@ -975,8 +975,8 @@
         id="participantsCard"
         data-event-id="<%= event.id %>"
         data-csrf="<%= csrfToken %>"
-        data-dates='<%- JSON.stringify(event.availabilityMatrix.dates) %>'
-        data-slots='<%- JSON.stringify(event.availabilityMatrix.timeSlots) %>'>
+        data-dates="<%= JSON.stringify(event.availabilityMatrix.dates) %>"
+        data-slots="<%= JSON.stringify(event.availabilityMatrix.timeSlots) %>">
         <div class="card-header">
           <span class="card-title">Liste des participants</span>
         </div>
@@ -1000,7 +1000,7 @@
                     <button type="button" class="btn btn-ghost participant-edit"
                       data-participant-id="<%= p.id %>"
                       data-participant-name="<%= p.name %>"
-                      data-availabilities='<%- JSON.stringify(p.availabilities) %>'>Modifier</button>
+                      data-availabilities="<%= JSON.stringify(p.availabilities) %>">Modifier</button>
                   </td>
                 </tr>
               <% }) %>
