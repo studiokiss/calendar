@@ -4,14 +4,13 @@ import { participantService } from './participant.service.js';
 import {
   createParticipantSchema,
   updateParticipantSchema,
-  participantIdSchema,
   shareTokenSchema,
+  tokenAndParticipantIdSchema,
   type CreateParticipantInput,
   type UpdateParticipantInput,
 } from './participant.validators.js';
 import { validate } from '../../infrastructure/http/middlewares/validate.middleware.js';
 import { publicRateLimit, participantCreateRateLimit } from '../../infrastructure/http/middlewares/rate-limit.middleware.js';
-import { AppError } from '../../shared/errors/index.js';
 
 // Public participant routes (no auth - accessed via share token)
 export const participantRoutes = Router();
@@ -63,8 +62,7 @@ participantRoutes.get(
 // PUT /e/:token/participants/:id - Update participant
 participantRoutes.put(
   '/:token/participants/:id',
-  validate(shareTokenSchema, 'params'),
-  validate(participantIdSchema, 'params'),
+  validate(tokenAndParticipantIdSchema, 'params'),
   validate(updateParticipantSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -86,16 +84,12 @@ participantRoutes.put(
 // GET /e/:token/participants/:id - Get single participant (public)
 participantRoutes.get(
   '/:token/participants/:id',
-  validate(shareTokenSchema, 'params'),
-  validate(participantIdSchema, 'params'),
+  validate(tokenAndParticipantIdSchema, 'params'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const token = req.params.token as string;
       const participantId = req.params.id as string;
-      const participant = await participantService.getById(participantId);
-
-      if (!participant) {
-        throw AppError.notFound('Participant not found');
-      }
+      const participant = await participantService.getByShareToken(token, participantId);
 
       // Don't expose email in public API
       res.json({

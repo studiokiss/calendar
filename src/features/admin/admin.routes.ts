@@ -2,12 +2,13 @@ import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { adminService } from './admin.service.js';
 import { eventService } from '../event/event.service.js';
+import { participantService } from '../participant/participant.service.js';
 import { authenticate } from '../../infrastructure/http/middlewares/auth.middleware.js';
 import { csrfProtection, generateCsrfTokenMiddleware } from '../../infrastructure/http/middlewares/csrf.middleware.js';
 import { validate } from '../../infrastructure/http/middlewares/validate.middleware.js';
 import { createEventSchema, updateEventSchema, eventIdSchema, type CreateEventApiInput, type UpdateEventApiInput } from '../event/event.validators.js';
+import { adminParticipantParamsSchema, adminUpdateAvailabilitiesSchema } from '../participant/participant.validators.js';
 import { AppError } from '../../shared/errors/index.js';
-import { escapeHtml } from '../../shared/utils/escape.js';
 
 export const adminRoutes = Router();
 
@@ -30,7 +31,6 @@ adminRoutes.get('/dashboard', generateCsrfTokenMiddleware, async (req: Request, 
       user: req.user,
       stats,
       csrfToken: req.csrfToken,
-      escapeHtml,
     });
   } catch (error) {
     next(error);
@@ -59,7 +59,6 @@ adminRoutes.get('/events', generateCsrfTokenMiddleware, async (req: Request, res
       totalEvents: result.total,
       deleted,
       csrfToken: req.csrfToken,
-      escapeHtml,
     });
   } catch (error) {
     next(error);
@@ -141,7 +140,6 @@ adminRoutes.get(
         event,
         created,
         csrfToken: req.csrfToken,
-        escapeHtml,
         baseUrl,
       });
     } catch (error) {
@@ -201,6 +199,39 @@ adminRoutes.post(
       await eventService.updateEvent(eventId, userId, req.body as UpdateEventApiInput);
 
       res.redirect(`/admin/events/${eventId}?updated=true`);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// === PARTICIPANT INLINE EDIT ===
+
+// POST /admin/events/:id/participants/:pid - Update a participant's availabilities
+adminRoutes.post(
+  '/events/:id/participants/:pid',
+  validate(adminParticipantParamsSchema, 'params'),
+  csrfProtection,
+  validate(adminUpdateAvailabilitiesSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        throw AppError.unauthorized('User not found');
+      }
+
+      const eventId = req.params.id as string;
+      const participantId = req.params.pid as string;
+      const { availabilities } = req.body as { availabilities: Record<string, string[]> };
+
+      const updated = await participantService.updateAvailabilitiesByAdmin(
+        eventId,
+        participantId,
+        userId,
+        availabilities
+      );
+
+      res.json({ success: true, participant: updated });
     } catch (error) {
       next(error);
     }

@@ -4,12 +4,14 @@ import { webhookService } from '../webhook/webhook.service.js';
 import { generateId } from '../../infrastructure/crypto/index.js';
 import { logger } from '../../infrastructure/logger/index.js';
 import { AppError } from '../../shared/errors/index.js';
+import { generateTimeSlots, parseDatesFromDb } from '../../shared/utils/index.js';
 import type {
   CreateParticipantInput,
   UpdateParticipantInput,
   Availabilities,
 } from './participant.validators.js';
 import type { NewAvailability } from './participant.schema.js';
+import type { Event } from '../event/event.schema.js';
 
 // Simple email validation for defense-in-depth before webhook
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,6 +43,8 @@ export class ParticipantService {
     if (!event) {
       throw AppError.notFound('Event not found');
     }
+
+    this.assertSlotsBelongToEvent(event, input.availabilities);
 
     // Check if participant with same name already exists
     const existing = await participantRepository.findByEventAndName(event.id, input.name);
@@ -119,6 +123,10 @@ export class ParticipantService {
       throw AppError.notFound('Participant not found');
     }
 
+    if (input.availabilities) {
+      this.assertSlotsBelongToEvent(event, input.availabilities);
+    }
+
     // Check for name conflict if updating name
     if (input.name && input.name !== participant.name) {
       const existing = await participantRepository.findByEventAndName(event.id, input.name);
@@ -143,7 +151,7 @@ export class ParticipantService {
     let availabilities: Availabilities;
     if (input.availabilities) {
       const availabilityRecords = this.flattenAvailabilities(participantId, input.availabilities);
-      await participantRepository.replaceAvailabilities(participantId, availabilityRecords);
+      participantRepository.replaceAvailabilities(participantId, availabilityRecords);
       availabilities = input.availabilities;
     } else {
       // Fetch existing availabilities
@@ -184,6 +192,59 @@ export class ParticipantService {
       updatedAt: updated.updatedAt instanceof Date
         ? updated.updatedAt.toISOString()
         : new Date(updated.updatedAt).toISOString(),
+    };
+  }
+
+  /**
+   * Replace a participant's availabilities from the admin panel.
+   * Ownership is checked against the event's creator (not the share token).
+   */
+  async updateAvailabilitiesByAdmin(
+    eventId: string,
+    participantId: string,
+    userId: string,
+    availabilities: Availabilities
+  ): Promise<ParticipantDetail> {
+    const event = await eventRepository.findById(eventId);
+    if (event?.createdBy !== userId) {
+      throw AppError.notFound('Event not found');
+    }
+
+    const participant = await participantRepository.findById(participantId);
+    if (participant?.eventId !== eventId) {
+      throw AppError.notFound('Participant not found');
+    }
+
+    this.assertSlotsBelongToEvent(event, availabilities);
+
+    const records = this.flattenAvailabilities(participantId, availabilities);
+    participantRepository.replaceAvailabilities(participantId, records);
+
+    logger.info({ participantId, eventId, userId }, 'Participant availabilities updated by admin');
+
+    const participantCount = await participantRepository.countByEvent(eventId);
+    void webhookService.send(eventId, 'participant.updated', {
+      eventId,
+      eventTitle: event.title,
+      shareToken: event.shareToken,
+      participant: {
+        id: participantId,
+        name: participant.name,
+        email: sanitizeEmailForWebhook(participant.email),
+        availabilities,
+      },
+      totalParticipants: participantCount,
+    });
+
+    return {
+      id: participantId,
+      name: participant.name,
+      email: participant.email,
+      availabilities,
+      createdAt: participant.createdAt instanceof Date
+        ? participant.createdAt.toISOString()
+        : new Date(participant.createdAt).toISOString(),
+      updatedAt: new Date().toISOString(),
     };
   }
 
@@ -235,13 +296,18 @@ export class ParticipantService {
   }
 
   /**
-   * Get participant by ID with availabilities
+   * Get a participant of the event behind this share token (public).
+   * A valid token must not give access to participants of other events.
    */
-  async getById(participantId: string): Promise<ParticipantDetail | null> {
-    const participant = await participantRepository.findByIdWithAvailabilities(participantId);
+  async getByShareToken(shareToken: string, participantId: string): Promise<ParticipantDetail> {
+    const event = await eventRepository.findByShareToken(shareToken);
+    if (!event) {
+      throw AppError.notFound('Event not found');
+    }
 
-    if (!participant) {
-      return null;
+    const participant = await participantRepository.findByIdWithAvailabilities(participantId);
+    if (participant?.eventId !== event.id) {
+      throw AppError.notFound('Participant not found');
     }
 
     return {
@@ -287,6 +353,25 @@ export class ParticipantService {
   /**
    * Convert availabilities record to flat array for database
    */
+  /**
+   * Seuls les créneaux proposés par l'événement sont acceptés : le formulaire
+   * de vote ne contraint pas le format, et ces valeurs finissent dans les vues.
+   */
+  private assertSlotsBelongToEvent(
+    event: Pick<Event, 'dates' | 'timeStart' | 'timeEnd'>,
+    availabilities: Availabilities
+  ): void {
+    const eventDates = new Set(parseDatesFromDb(event.dates));
+    const eventSlots = new Set(generateTimeSlots(event.timeStart, event.timeEnd));
+
+    for (const [date, slots] of Object.entries(availabilities)) {
+      const outsideEvent = !eventDates.has(date) || slots.some((slot) => !eventSlots.has(slot));
+      if (outsideEvent) {
+        throw AppError.badRequest("Créneau en dehors des dates ou horaires de l'événement");
+      }
+    }
+  }
+
   private flattenAvailabilities(
     participantId: string,
     availabilities: Availabilities

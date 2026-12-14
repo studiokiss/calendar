@@ -1,7 +1,7 @@
 import { eventRepository } from '../event/event.repository.js';
 import { participantRepository } from '../participant/participant.repository.js';
 import { webhookRepository } from '../webhook/webhook.repository.js';
-import { parseDatesFromDb } from '../../shared/utils/index.js';
+import { parseDatesFromDb, generateTimeSlots } from '../../shared/utils/index.js';
 
 export interface DashboardStats {
   totalEvents: number;
@@ -241,40 +241,6 @@ export class AdminService {
   }
 
   /**
-   * Generate time slots between start and end
-   */
-  private generateTimeSlots(timeStart: string, timeEnd: string): string[] {
-    const slots: string[] = [];
-    const [startHour, startMin] = timeStart.split(':').map(Number);
-    const [endHour, endMin] = timeEnd.split(':').map(Number);
-
-    if (startHour === undefined || startMin === undefined ||
-        endHour === undefined || endMin === undefined) {
-      return slots;
-    }
-
-    let currentHour = startHour;
-    let currentMin = startMin;
-
-    while (
-      currentHour < endHour ||
-      (currentHour === endHour && currentMin < endMin)
-    ) {
-      slots.push(
-        `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')}`
-      );
-
-      currentMin += 30;
-      if (currentMin >= 60) {
-        currentMin = 0;
-        currentHour++;
-      }
-    }
-
-    return slots;
-  }
-
-  /**
    * Calculate availability matrix for heatmap display
    */
   private calculateAvailabilityMatrix(
@@ -283,7 +249,7 @@ export class AdminService {
     timeEnd: string,
     participants: ParticipantView[]
   ): AvailabilityMatrix {
-    const timeSlots = this.generateTimeSlots(timeStart, timeEnd);
+    const timeSlots = generateTimeSlots(timeStart, timeEnd);
     const matrix: Record<string, Record<string, number>> = {};
 
     // Initialize matrix with zeros

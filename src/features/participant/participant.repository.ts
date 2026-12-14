@@ -113,15 +113,16 @@ export class ParticipantRepository {
     await db.delete(availabilities).where(eq(availabilities.participantId, participantId));
   }
 
-  async replaceAvailabilities(participantId: string, data: NewAvailability[]): Promise<Availability[]> {
+  replaceAvailabilities(participantId: string, data: NewAvailability[]): Availability[] {
     const db = getDb();
 
-    // Delete existing availabilities
-    await db.delete(availabilities).where(eq(availabilities.participantId, participantId));
-
-    // Insert new ones
-    if (data.length === 0) return [];
-    return db.insert(availabilities).values(data).returning();
+    // Transaction : un échec entre le delete et l'insert ferait perdre toutes
+    // les réponses du participant. better-sqlite3 n'accepte que du synchrone ici.
+    return db.transaction((tx) => {
+      tx.delete(availabilities).where(eq(availabilities.participantId, participantId)).run();
+      if (data.length === 0) return [];
+      return tx.insert(availabilities).values(data).returning().all();
+    });
   }
 
   // ============ STATS ============

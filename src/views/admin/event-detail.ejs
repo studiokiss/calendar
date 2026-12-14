@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title><%= escapeHtml(event.title) %> - Kiss Calendar</title>
+  <title><%= event.title %> - Kiss Calendar</title>
   <style>
     :root {
       /* Backgrounds */
@@ -447,6 +447,7 @@
       border-collapse: separate;
       border-spacing: 3px;
       min-width: 500px;
+      table-layout: fixed;
     }
 
     .heatmap th {
@@ -463,6 +464,7 @@
     .heatmap th:first-child {
       text-align: right;
       padding-right: 16px;
+      width: 72px;
     }
 
     .heatmap td {
@@ -478,10 +480,10 @@
       padding-right: 16px !important;
       white-space: nowrap;
       font-family: var(--font-mono);
+      width: 72px;
     }
 
     .heatmap-cell {
-      width: 44px;
       height: 32px;
       font-size: 12px;
       font-weight: 600;
@@ -727,6 +729,78 @@
         padding: 0 20px;
       }
     }
+
+    /* Éditeur inline des disponibilités d'un participant */
+    .participant-actions { text-align: right; }
+
+    .participant-editor {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .editor-actions { display: flex; gap: 8px; }
+
+    .grid-wrapper { overflow-x: auto; }
+
+    .vote-grid {
+      display: table;
+      border-collapse: collapse;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .grid-header, .grid-row { display: table-row; }
+
+    .grid-cell {
+      display: table-cell;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      text-align: center;
+      min-width: 64px;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .grid-cell.header {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary, #999);
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .grid-cell.time-label {
+      background: var(--bg-tertiary);
+      color: var(--text-tertiary, #777);
+      font-family: monospace;
+      text-align: right;
+    }
+
+    .grid-cell.selectable {
+      cursor: pointer;
+      background: var(--bg-tertiary);
+      transition: background-color 0.1s;
+    }
+
+    .grid-cell.selectable:hover { background: #242424; }
+
+    .grid-cell.selected {
+      background: var(--cta) !important;
+      color: #fff;
+    }
+
+    .editor-msg { margin-top: 10px; font-size: 13px; }
+    .editor-msg.error { color: #f87171; }
+    .editor-msg.success { color: #4ade80; }
   </style>
 </head>
 <body>
@@ -786,9 +860,9 @@
 
     <!-- Event Title -->
     <div class="event-title-section">
-      <h1 class="event-title"><%= escapeHtml(event.title) %></h1>
+      <h1 class="event-title"><%= event.title %></h1>
       <% if (event.description) { %>
-        <p class="event-description"><%= escapeHtml(event.description) %></p>
+        <p class="event-description"><%= event.description %></p>
       <% } %>
     </div>
 
@@ -897,7 +971,12 @@
 
     <!-- Participants Card -->
     <% if (event.participants && event.participants.length > 0) { %>
-      <div class="card">
+      <div class="card"
+        id="participantsCard"
+        data-event-id="<%= event.id %>"
+        data-csrf="<%= csrfToken %>"
+        data-dates="<%= JSON.stringify(event.availabilityMatrix.dates) %>"
+        data-slots="<%= JSON.stringify(event.availabilityMatrix.timeSlots) %>">
         <div class="card-header">
           <span class="card-title">Liste des participants</span>
         </div>
@@ -908,18 +987,39 @@
                 <th>Nom</th>
                 <th>Email</th>
                 <th>Date de réponse</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               <% event.participants.forEach(function(p) { %>
                 <tr>
-                  <td class="participant-name"><%= escapeHtml(p.name) %></td>
-                  <td class="participant-email"><%= p.email ? escapeHtml(p.email) : '—' %></td>
+                  <td class="participant-name"><%= p.name %></td>
+                  <td class="participant-email"><%= p.email ? p.email : '—' %></td>
                   <td class="participant-date"><%= new Date(p.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></td>
+                  <td class="participant-actions">
+                    <button type="button" class="btn btn-ghost participant-edit"
+                      data-participant-id="<%= p.id %>"
+                      data-participant-name="<%= p.name %>"
+                      data-availabilities="<%= JSON.stringify(p.availabilities) %>">Modifier</button>
+                  </td>
                 </tr>
               <% }) %>
             </tbody>
           </table>
+        </div>
+
+        <div id="participantEditor" class="participant-editor" hidden>
+          <div class="editor-head">
+            <span>Disponibilités de <strong id="editorName"></strong></span>
+            <div class="editor-actions">
+              <button type="button" id="editorCancel" class="btn btn-ghost">Annuler</button>
+              <button type="button" id="editorSave" class="btn btn-primary">Enregistrer</button>
+            </div>
+          </div>
+          <div class="grid-wrapper">
+            <div class="vote-grid" id="editorGrid"></div>
+          </div>
+          <div id="editorMsg" class="editor-msg" role="status" hidden></div>
         </div>
       </div>
     <% } %>
@@ -938,7 +1038,7 @@
         </div>
 
         <div class="webhook-info">
-          <span class="webhook-url"><%= escapeHtml(event.webhookUrl) %></span>
+          <span class="webhook-url"><%= event.webhookUrl %></span>
         </div>
 
         <% if (event.webhookLogs && event.webhookLogs.length > 0) { %>
@@ -950,7 +1050,7 @@
               </span>
               <span class="log-time"><%= new Date(log.createdAt).toLocaleString('fr-FR') %></span>
               <span class="log-details">
-                <%= log.success ? log.statusCode + ' OK' : escapeHtml(log.errorMessage) %>
+                <%= log.success ? log.statusCode + ' OK' : log.errorMessage %>
               </span>
               <span class="log-duration"><%= log.duration %>ms</span>
             </div>

@@ -4,6 +4,87 @@
 (function() {
   'use strict';
 
+  function storageKey(token) {
+    return 'wtm:participant:' + token;
+  }
+
+  // Coche dans la grille les créneaux d'un participant : { '2026-01-15': ['09:00', ...] }
+  function applyAvailabilities(grid, availabilities) {
+    Object.keys(availabilities || {}).forEach(function(date) {
+      (availabilities[date] || []).forEach(function(slot) {
+        var cell = grid.querySelector(
+          '.selectable[data-date="' + date + '"][data-slot="' + slot + '"]'
+        );
+        if (cell) {
+          cell.classList.add('selected');
+          cell.setAttribute('aria-selected', 'true');
+        }
+      });
+    });
+  }
+
+  function showEditBanner(name) {
+    var banner = document.getElementById('editBanner');
+    if (!banner) return;
+    var nameSpan = document.getElementById('editBannerName');
+    if (nameSpan && name) nameSpan.textContent = ' (' + name + ')';
+    banner.hidden = false;
+
+    var submit = document.getElementById('voteSubmit');
+    if (submit) submit.textContent = 'Mettre a jour mes disponibilites';
+
+    var reset = document.getElementById('editReset');
+    if (reset) {
+      reset.addEventListener('click', function() {
+        try { localStorage.removeItem(banner.dataset.storageKey); } catch (e) { /* localStorage indispo */ }
+        window.location.href = window.location.pathname;
+      });
+    }
+  }
+
+  // Pré-remplit la grille depuis le participant mémorisé sur cet appareil
+  function setupReEdit(grid) {
+    var form = document.getElementById('voteForm');
+    var token = form && form.dataset.token;
+    if (!token) return;
+
+    var key = storageKey(token);
+    var banner = document.getElementById('editBanner');
+    if (banner) banner.dataset.storageKey = key;
+
+    // Après un enregistrement, le serveur renvoie ?pid=... : on le mémorise puis on nettoie l'URL
+    var params = new URLSearchParams(window.location.search);
+    var freshPid = params.get('pid');
+    if (freshPid) {
+      try { localStorage.setItem(key, freshPid); } catch (e) { /* localStorage indispo */ }
+      params.delete('pid');
+      var qs = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (qs ? '?' + qs : ''));
+    }
+
+    var storedPid;
+    try { storedPid = localStorage.getItem(key); } catch (e) { storedPid = null; }
+    if (!storedPid) return;
+
+    fetch('/e/' + token + '/participants/' + storedPid, { headers: { Accept: 'application/json' } })
+      .then(function(res) {
+        if (res.status === 404) {
+          try { localStorage.removeItem(key); } catch (e) { /* noop */ }
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then(function(payload) {
+        var p = payload && payload.participant;
+        if (!p) return;
+        var nameInput = document.getElementById('name');
+        if (nameInput && p.name && !nameInput.value) nameInput.value = p.name;
+        applyAvailabilities(grid, p.availabilities);
+        showEditBanner(p.name);
+      })
+      .catch(function() { /* réseau : on laisse le formulaire vierge */ });
+  }
+
   function init() {
     const grid = document.getElementById('availabilityGrid');
     if (!grid) return;
@@ -112,6 +193,8 @@
         });
       });
     }
+
+    setupReEdit(grid);
   }
 
   if (document.readyState === 'loading') {

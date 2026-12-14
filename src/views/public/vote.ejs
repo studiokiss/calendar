@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title><%= escapeHtml(event.title) %> - Disponibilites</title>
+  <title><%= event.title %> - Disponibilites</title>
   <link rel="stylesheet" href="/assets/css/variables.css">
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/components.css">
@@ -135,9 +135,9 @@
             <line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
         </div>
-        <h1 class="card-title"><%= escapeHtml(event.title) %></h1>
+        <h1 class="card-title"><%= event.title %></h1>
         <% if (event.description) { %>
-          <p class="card-subtitle"><%= escapeHtml(event.description) %></p>
+          <p class="card-subtitle"><%= event.description %></p>
         <% } else { %>
           <p class="card-subtitle">Indiquez vos disponibilites</p>
         <% } %>
@@ -159,11 +159,16 @@
             <line x1="12" y1="8" x2="12" y2="12"/>
             <line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
-          <%= escapeHtml(error) %>
+          <%= error %>
         </div>
       <% } %>
 
-      <form method="POST" action="/e/<%= token %>" id="voteForm">
+      <div class="alert alert-info" id="editBanner" role="status" hidden style="align-items: center; justify-content: space-between; gap: 12px;">
+        <span>Vous modifiez vos réponses<span id="editBannerName"></span>.</span>
+        <button type="button" id="editReset" class="btn btn-ghost" style="flex-shrink: 0;">Ce n'est pas vous ?</button>
+      </div>
+
+      <form method="POST" action="/e/<%= token %>" id="voteForm" data-token="<%= token %>">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <div class="form-group">
@@ -255,14 +260,14 @@
             </label>
             <div class="participant-tags">
               <% participants.forEach(p => { %>
-                <span class="badge"><%= escapeHtml(p.name) %></span>
+                <span class="badge"><%= p.name %></span>
               <% }) %>
             </div>
           </div>
         <% } %>
 
         <div class="mt-6">
-          <button type="submit" class="btn btn-primary">Enregistrer mes disponibilites</button>
+          <button type="submit" class="btn btn-primary" id="voteSubmit">Enregistrer mes disponibilites</button>
         </div>
       </form>
     </div>

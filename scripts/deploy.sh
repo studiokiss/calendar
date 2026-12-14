@@ -39,10 +39,13 @@ if [ ! -f "$ENV_FILE" ]; then
     echo -e "${YELLOW}Warning: $ENV_FILE not found. Using environment variables.${NC}"
 fi
 
-# 1. Backup database (optional)
-if [ "$BACKUP_BEFORE_DEPLOY" = true ] && [ -f "./data/calendar.db" ]; then
+# 1. Backup database: un échec stoppe le déploiement (set -e).
+# Désactivable explicitement avec BACKUP_BEFORE_DEPLOY=false (premier déploiement).
+if [ "$BACKUP_BEFORE_DEPLOY" = true ]; then
     echo -e "${YELLOW}>> Creating database backup...${NC}"
-    npm run db:backup || echo -e "${YELLOW}Backup skipped (no sqlite3 or first deploy)${NC}"
+    npm run db:backup
+else
+    echo -e "${YELLOW}Backup disabled (BACKUP_BEFORE_DEPLOY=${BACKUP_BEFORE_DEPLOY})${NC}"
 fi
 
 # 2. Pull latest code (if git repo)
@@ -61,7 +64,7 @@ npm run build
 
 # 5. Run database migrations
 echo -e "${YELLOW}>> Running database migrations...${NC}"
-npm run db:migrate || echo "Migrations skipped"
+npm run db:migrate
 
 # 6. Restart application with PM2
 echo -e "${YELLOW}>> Restarting application...${NC}"

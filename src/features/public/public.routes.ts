@@ -6,7 +6,7 @@ import { shareTokenSchema } from '../event/event.validators.js';
 import { validate } from '../../infrastructure/http/middlewares/validate.middleware.js';
 import { publicRateLimit, voteRateLimit } from '../../infrastructure/http/middlewares/rate-limit.middleware.js';
 import { csrfProtection, generateCsrfTokenMiddleware } from '../../infrastructure/http/middlewares/csrf.middleware.js';
-import { escapeHtml, parseDatesFromDb } from '../../shared/utils/index.js';
+import { parseDatesFromDb, generateTimeSlots } from '../../shared/utils/index.js';
 import { z } from 'zod';
 
 export const publicRoutes = Router();
@@ -21,38 +21,6 @@ const voteSchema = z.object({
   availability: z.record(z.string(), z.array(z.string())).optional().default({}),
   _csrf: z.string().optional(),
 });
-
-// Helper to generate time slots
-function generateTimeSlots(timeStart: string, timeEnd: string): string[] {
-  const slots: string[] = [];
-  const [startHour, startMin] = timeStart.split(':').map(Number);
-  const [endHour, endMin] = timeEnd.split(':').map(Number);
-
-  if (startHour === undefined || startMin === undefined ||
-      endHour === undefined || endMin === undefined) {
-    return slots;
-  }
-
-  let currentHour = startHour;
-  let currentMin = startMin;
-
-  while (
-    currentHour < endHour ||
-    (currentHour === endHour && currentMin < endMin)
-  ) {
-    slots.push(
-      `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')}`
-    );
-
-    currentMin += 30;
-    if (currentMin >= 60) {
-      currentMin = 0;
-      currentHour++;
-    }
-  }
-
-  return slots;
-}
 
 // Helper to calculate heatmap
 function calculateHeatmap(
@@ -134,7 +102,6 @@ publicRoutes.get(
         success: req.query.success === 'true',
         error: null,
         formData: null,
-        escapeHtml,
       });
     } catch (error) {
       next(error);
@@ -199,7 +166,6 @@ publicRoutes.post(
           success: false,
           error: result.error.issues[0]?.message ?? 'Veuillez remplir tous les champs requis',
           formData: body,
-          escapeHtml,
         });
         return;
       }
@@ -211,22 +177,26 @@ publicRoutes.post(
         p => p.name.toLowerCase() === name.toLowerCase()
       );
 
+      let participantId: string;
       if (existingParticipant) {
         // Update existing participant
-        await participantService.update(token, existingParticipant.id, {
+        const updated = await participantService.update(token, existingParticipant.id, {
           email,
           availabilities: availability,
         });
+        participantId = updated.id;
       } else {
         // Create new participant
-        await participantService.create(token, {
+        const created = await participantService.create(token, {
           name,
           email,
           availabilities: availability,
         });
+        participantId = created.id;
       }
 
-      res.redirect(`/e/${token}?success=true`);
+      // pid permet au client de mémoriser le participant (localStorage) pour la ré-édition
+      res.redirect(`/e/${token}?success=true&pid=${participantId}`);
     } catch (error) {
       next(error);
     }
