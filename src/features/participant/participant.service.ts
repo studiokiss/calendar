@@ -143,7 +143,7 @@ export class ParticipantService {
     let availabilities: Availabilities;
     if (input.availabilities) {
       const availabilityRecords = this.flattenAvailabilities(participantId, input.availabilities);
-      await participantRepository.replaceAvailabilities(participantId, availabilityRecords);
+      participantRepository.replaceAvailabilities(participantId, availabilityRecords);
       availabilities = input.availabilities;
     } else {
       // Fetch existing availabilities
@@ -208,7 +208,7 @@ export class ParticipantService {
     }
 
     const records = this.flattenAvailabilities(participantId, availabilities);
-    await participantRepository.replaceAvailabilities(participantId, records);
+    participantRepository.replaceAvailabilities(participantId, records);
 
     logger.info({ participantId, eventId, userId }, 'Participant availabilities updated by admin');
 
