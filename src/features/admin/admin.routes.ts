@@ -9,7 +9,6 @@ import { validate } from '../../infrastructure/http/middlewares/validate.middlew
 import { createEventSchema, updateEventSchema, eventIdSchema, type CreateEventApiInput, type UpdateEventApiInput } from '../event/event.validators.js';
 import { adminParticipantParamsSchema, adminUpdateAvailabilitiesSchema } from '../participant/participant.validators.js';
 import { AppError } from '../../shared/errors/index.js';
-import { escapeHtml } from '../../shared/utils/escape.js';
 
 export const adminRoutes = Router();
 
@@ -32,7 +31,6 @@ adminRoutes.get('/dashboard', generateCsrfTokenMiddleware, async (req: Request, 
       user: req.user,
       stats,
       csrfToken: req.csrfToken,
-      escapeHtml,
     });
   } catch (error) {
     next(error);
@@ -61,7 +59,6 @@ adminRoutes.get('/events', generateCsrfTokenMiddleware, async (req: Request, res
       totalEvents: result.total,
       deleted,
       csrfToken: req.csrfToken,
-      escapeHtml,
     });
   } catch (error) {
     next(error);
@@ -143,7 +140,6 @@ adminRoutes.get(
         event,
         created,
         csrfToken: req.csrfToken,
-        escapeHtml,
         baseUrl,
       });
     } catch (error) {
@@ -179,7 +175,6 @@ adminRoutes.get(
         event,
         csrfToken: req.csrfToken,
         error: null,
-        escapeHtml,
       });
     } catch (error) {
       next(error);

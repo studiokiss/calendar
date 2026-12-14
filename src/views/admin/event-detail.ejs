@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title><%= escapeHtml(event.title) %> - Kiss Calendar</title>
+  <title><%= event.title %> - Kiss Calendar</title>
   <style>
     :root {
       /* Backgrounds */
@@ -860,9 +860,9 @@
 
     <!-- Event Title -->
     <div class="event-title-section">
-      <h1 class="event-title"><%= escapeHtml(event.title) %></h1>
+      <h1 class="event-title"><%= event.title %></h1>
       <% if (event.description) { %>
-        <p class="event-description"><%= escapeHtml(event.description) %></p>
+        <p class="event-description"><%= event.description %></p>
       <% } %>
     </div>
 
@@ -993,13 +993,13 @@
             <tbody>
               <% event.participants.forEach(function(p) { %>
                 <tr>
-                  <td class="participant-name"><%= escapeHtml(p.name) %></td>
-                  <td class="participant-email"><%= p.email ? escapeHtml(p.email) : '—' %></td>
+                  <td class="participant-name"><%= p.name %></td>
+                  <td class="participant-email"><%= p.email ? p.email : '—' %></td>
                   <td class="participant-date"><%= new Date(p.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></td>
                   <td class="participant-actions">
                     <button type="button" class="btn btn-ghost participant-edit"
                       data-participant-id="<%= p.id %>"
-                      data-participant-name="<%= escapeHtml(p.name) %>"
+                      data-participant-name="<%= p.name %>"
                       data-availabilities='<%- JSON.stringify(p.availabilities) %>'>Modifier</button>
                   </td>
                 </tr>
@@ -1038,7 +1038,7 @@
         </div>
 
         <div class="webhook-info">
-          <span class="webhook-url"><%= escapeHtml(event.webhookUrl) %></span>
+          <span class="webhook-url"><%= event.webhookUrl %></span>
         </div>
 
         <% if (event.webhookLogs && event.webhookLogs.length > 0) { %>
@@ -1050,7 +1050,7 @@
               </span>
               <span class="log-time"><%= new Date(log.createdAt).toLocaleString('fr-FR') %></span>
               <span class="log-details">
-                <%= log.success ? log.statusCode + ' OK' : escapeHtml(log.errorMessage) %>
+                <%= log.success ? log.statusCode + ' OK' : log.errorMessage %>
               </span>
               <span class="log-duration"><%= log.duration %>ms</span>
             </div>

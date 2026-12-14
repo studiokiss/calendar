@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Modifier - <%= escapeHtml(event.title) %> - Kiss Calendar</title>
+  <title>Modifier - <%= event.title %> - Kiss Calendar</title>
   <style>
     :root {
       /* Backgrounds */
@@ -635,7 +635,7 @@
               required
               maxlength="200"
               placeholder="Ex: Réunion d'équipe"
-              value="<%= escapeHtml(event.title) %>"
+              value="<%= event.title %>"
               autocomplete="off"
             >
           </div>
@@ -650,7 +650,7 @@
               class="textarea"
               maxlength="2000"
               placeholder="Ajoutez des détails sur l'événement..."
-            ><%= escapeHtml(event.description || '') %></textarea>
+            ><%= event.description || '' %></textarea>
           </div>
         </div>
 
@@ -704,7 +704,7 @@
               name="webhookUrl"
               class="input"
               placeholder="https://example.com/webhook"
-              value="<%= escapeHtml(event.webhookUrl || '') %>"
+              value="<%= event.webhookUrl || '' %>"
             >
           </div>
         </div>
@@ -739,7 +739,7 @@
               name="discordWebhookUrl"
               class="input input-discord"
               placeholder="https://discord.com/api/webhooks/..."
-              value="<%= escapeHtml(event.discordWebhookUrl || '') %>"
+              value="<%= event.discordWebhookUrl || '' %>"
             >
             <p class="form-hint form-hint-inline">
               Créez un webhook dans les paramètres de votre serveur Discord :

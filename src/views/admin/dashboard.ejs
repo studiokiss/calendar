@@ -64,7 +64,7 @@
             <% stats.recentEvents.forEach(event => { %>
               <a href="/admin/events/<%= event.id %>" class="event-item">
                 <div>
-                  <div class="event-item-title"><%= escapeHtml(event.title) %></div>
+                  <div class="event-item-title"><%= event.title %></div>
                   <div class="event-item-meta">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: inline-block; vertical-align: middle; margin-right: 4px;">
                       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>

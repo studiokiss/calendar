@@ -6,7 +6,7 @@ import { shareTokenSchema } from '../event/event.validators.js';
 import { validate } from '../../infrastructure/http/middlewares/validate.middleware.js';
 import { publicRateLimit, voteRateLimit } from '../../infrastructure/http/middlewares/rate-limit.middleware.js';
 import { csrfProtection, generateCsrfTokenMiddleware } from '../../infrastructure/http/middlewares/csrf.middleware.js';
-import { escapeHtml, parseDatesFromDb } from '../../shared/utils/index.js';
+import { parseDatesFromDb } from '../../shared/utils/index.js';
 import { z } from 'zod';
 
 export const publicRoutes = Router();
@@ -134,7 +134,6 @@ publicRoutes.get(
         success: req.query.success === 'true',
         error: null,
         formData: null,
-        escapeHtml,
       });
     } catch (error) {
       next(error);
@@ -199,7 +198,6 @@ publicRoutes.post(
           success: false,
           error: result.error.issues[0]?.message ?? 'Veuillez remplir tous les champs requis',
           formData: body,
-          escapeHtml,
         });
         return;
       }
