@@ -4,12 +4,14 @@ import { webhookService } from '../webhook/webhook.service.js';
 import { generateId } from '../../infrastructure/crypto/index.js';
 import { logger } from '../../infrastructure/logger/index.js';
 import { AppError } from '../../shared/errors/index.js';
+import { generateTimeSlots, parseDatesFromDb } from '../../shared/utils/index.js';
 import type {
   CreateParticipantInput,
   UpdateParticipantInput,
   Availabilities,
 } from './participant.validators.js';
 import type { NewAvailability } from './participant.schema.js';
+import type { Event } from '../event/event.schema.js';
 
 // Simple email validation for defense-in-depth before webhook
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,6 +43,8 @@ export class ParticipantService {
     if (!event) {
       throw AppError.notFound('Event not found');
     }
+
+    this.assertSlotsBelongToEvent(event, input.availabilities);
 
     // Check if participant with same name already exists
     const existing = await participantRepository.findByEventAndName(event.id, input.name);
@@ -117,6 +121,10 @@ export class ParticipantService {
 
     if (participant?.eventId !== event.id) {
       throw AppError.notFound('Participant not found');
+    }
+
+    if (input.availabilities) {
+      this.assertSlotsBelongToEvent(event, input.availabilities);
     }
 
     // Check for name conflict if updating name
@@ -206,6 +214,8 @@ export class ParticipantService {
     if (participant?.eventId !== eventId) {
       throw AppError.notFound('Participant not found');
     }
+
+    this.assertSlotsBelongToEvent(event, availabilities);
 
     const records = this.flattenAvailabilities(participantId, availabilities);
     participantRepository.replaceAvailabilities(participantId, records);
@@ -343,6 +353,25 @@ export class ParticipantService {
   /**
    * Convert availabilities record to flat array for database
    */
+  /**
+   * Seuls les créneaux proposés par l'événement sont acceptés : le formulaire
+   * de vote ne contraint pas le format, et ces valeurs finissent dans les vues.
+   */
+  private assertSlotsBelongToEvent(
+    event: Pick<Event, 'dates' | 'timeStart' | 'timeEnd'>,
+    availabilities: Availabilities
+  ): void {
+    const eventDates = new Set(parseDatesFromDb(event.dates));
+    const eventSlots = new Set(generateTimeSlots(event.timeStart, event.timeEnd));
+
+    for (const [date, slots] of Object.entries(availabilities)) {
+      const outsideEvent = !eventDates.has(date) || slots.some((slot) => !eventSlots.has(slot));
+      if (outsideEvent) {
+        throw AppError.badRequest("Créneau en dehors des dates ou horaires de l'événement");
+      }
+    }
+  }
+
   private flattenAvailabilities(
     participantId: string,
     availabilities: Availabilities
