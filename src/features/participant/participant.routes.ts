@@ -3,11 +3,9 @@ import type { Request, Response, NextFunction } from 'express';
 import { participantService } from './participant.service.js';
 import {
   createParticipantSchema,
-  updateParticipantSchema,
   shareTokenSchema,
   tokenAndParticipantIdSchema,
   type CreateParticipantInput,
-  type UpdateParticipantInput,
 } from './participant.validators.js';
 import { validate } from '../../infrastructure/http/middlewares/validate.middleware.js';
 import { publicRateLimit, participantCreateRateLimit } from '../../infrastructure/http/middlewares/rate-limit.middleware.js';
@@ -59,21 +57,22 @@ participantRoutes.get(
   }
 );
 
-// PUT /e/:token/participants/:id - Update participant
-participantRoutes.put(
-  '/:token/participants/:id',
-  validate(tokenAndParticipantIdSchema, 'params'),
-  validate(updateParticipantSchema),
+// GET /e/:token/me - Participant propriétaire via son token secret (pré-remplissage)
+participantRoutes.get(
+  '/:token/me',
+  validate(shareTokenSchema, 'params'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const token = req.params.token as string;
-      const participantId = req.params.id as string;
-      const result = await participantService.update(token, participantId, req.body as UpdateParticipantInput);
+      const editToken = typeof req.query.p === 'string' ? req.query.p : '';
+      const participant = await participantService.getByEditToken(token, editToken);
 
       res.json({
         success: true,
-        message: 'Participation mise à jour',
-        participant: result,
+        participant: {
+          name: participant.name,
+          availabilities: participant.availabilities,
+        },
       });
     } catch (error) {
       next(error);

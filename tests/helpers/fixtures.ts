@@ -1,5 +1,5 @@
 import { hashPassword } from '../../src/infrastructure/crypto/index.js';
-import { generateId, generateShareToken, generateWebhookSecret } from '../../src/infrastructure/crypto/index.js';
+import { generateId, generateShareToken, generateWebhookSecret, generateEditToken } from '../../src/infrastructure/crypto/index.js';
 import type { NewUser, NewEvent, NewParticipant } from '../../src/infrastructure/database/schema.js';
 
 export const testUserCredentials = {
@@ -51,6 +51,7 @@ export function createTestParticipantData(eventId: string): Omit<NewParticipant,
     eventId,
     name: 'Test Participant',
     email: 'participant@example.com',
+    editToken: generateEditToken(),
     ipAddress: '127.0.0.1',
     userAgent: 'Test Agent',
   };

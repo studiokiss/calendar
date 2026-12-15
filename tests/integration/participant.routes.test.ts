@@ -127,19 +127,15 @@ describe('Participant Routes', () => {
     });
   });
 
-  describe('PUT /e/:token/participants/:id', () => {
-    it('should reject invalid token', async () => {
+  // La modification publique par id (PUT /e/:token/participants/:id) a été
+  // retirée : elle permettait d'écraser la réponse d'autrui. Toute écriture
+  // passe désormais par POST /e/:token avec le secret editToken.
+  describe('PUT /e/:token/participants/:id (retiré)', () => {
+    it('should no longer exist (404)', async () => {
       const res = await request(app)
-        .put('/e/bad/participants/participant123')
+        .put(`/e/${validToken}/participants/participant123`)
         .send({ name: 'Updated' });
-      expect(res.status).toBe(400);
-    });
-
-    it('should validate participant ID is non-empty', async () => {
-      const res = await request(app)
-        .put(`/e/${validToken}/participants/`)
-        .send({ name: 'Updated' });
-      expect([400, 404]).toContain(res.status);
+      expect(res.status).toBe(404);
     });
   });
 
