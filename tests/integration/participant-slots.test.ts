@@ -46,7 +46,7 @@ describe("Créneaux acceptés : uniquement ceux de l'événement", () => {
     const created = await participantService.create(shareToken, { name: 'Bob', availabilities: VALID });
 
     await expect(
-      participantService.update(shareToken, created.id, { availabilities: XSS_SLOT })
+      participantService.update(shareToken, created.editToken as string, { availabilities: XSS_SLOT })
     ).rejects.toMatchObject({ statusCode: 400 });
 
     const stored = await participantRepository.findAvailabilitiesByParticipant(created.id);

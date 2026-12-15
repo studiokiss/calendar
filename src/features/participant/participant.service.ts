@@ -1,7 +1,7 @@
 import { participantRepository } from './participant.repository.js';
 import { eventRepository } from '../event/event.repository.js';
 import { webhookService } from '../webhook/webhook.service.js';
-import { generateId } from '../../infrastructure/crypto/index.js';
+import { generateId, generateEditToken } from '../../infrastructure/crypto/index.js';
 import { logger } from '../../infrastructure/logger/index.js';
 import { AppError } from '../../shared/errors/index.js';
 import { generateTimeSlots, parseDatesFromDb } from '../../shared/utils/index.js';
@@ -27,6 +27,9 @@ export interface ParticipantDetail {
   availabilities: Availabilities;
   createdAt: string;
   updatedAt: string;
+  // Présent uniquement sur les flux propriétaire (create / update par token) :
+  // jamais exposé dans les listes ou lectures publiques.
+  editToken?: string;
 }
 
 export class ParticipantService {
@@ -54,11 +57,13 @@ export class ParticipantService {
 
     // Create participant
     const id = generateId();
+    const editToken = generateEditToken();
     const participant = await participantRepository.create({
       id,
       eventId: event.id,
       name: input.name,
       email: input.email && input.email !== '' ? input.email : null,
+      editToken,
     });
 
     // Create availabilities
@@ -92,6 +97,7 @@ export class ParticipantService {
       name: participant.name,
       email: participant.email,
       availabilities: input.availabilities,
+      editToken,
       createdAt: participant.createdAt instanceof Date
         ? participant.createdAt.toISOString()
         : new Date(participant.createdAt).toISOString(),
@@ -102,11 +108,13 @@ export class ParticipantService {
   }
 
   /**
-   * Update an existing participant (public - by share token)
+   * Update an existing participant (public).
+   * L'autorisation repose sur le secret editToken : seul son porteur peut
+   * modifier la réponse. Le partage du lien d'événement ne suffit pas.
    */
   async update(
     shareToken: string,
-    participantId: string,
+    editToken: string,
     input: UpdateParticipantInput
   ): Promise<ParticipantDetail> {
     // Find event by share token
@@ -116,12 +124,17 @@ export class ParticipantService {
       throw AppError.notFound('Event not found');
     }
 
-    // Find participant
-    const participant = await participantRepository.findById(participantId);
+    // Autorisation : participant résolu par son token secret, pas par un id
+    // devinable ou listable.
+    const participant = editToken
+      ? await participantRepository.findByEventAndEditToken(event.id, editToken)
+      : undefined;
 
     if (participant?.eventId !== event.id) {
       throw AppError.notFound('Participant not found');
     }
+
+    const participantId = participant.id;
 
     if (input.availabilities) {
       this.assertSlotsBelongToEvent(event, input.availabilities);
@@ -186,12 +199,47 @@ export class ParticipantService {
       name: updated.name,
       email: updated.email,
       availabilities,
+      editToken: participant.editToken ?? undefined,
       createdAt: updated.createdAt instanceof Date
         ? updated.createdAt.toISOString()
         : new Date(updated.createdAt).toISOString(),
       updatedAt: updated.updatedAt instanceof Date
         ? updated.updatedAt.toISOString()
         : new Date(updated.updatedAt).toISOString(),
+    };
+  }
+
+  /**
+   * Lecture propriétaire : le participant derrière son token secret, pour
+   * pré-remplir le formulaire de ré-édition.
+   */
+  async getByEditToken(shareToken: string, editToken: string): Promise<ParticipantDetail> {
+    const event = await eventRepository.findByShareToken(shareToken);
+    if (!event) {
+      throw AppError.notFound('Event not found');
+    }
+
+    const participant = editToken
+      ? await participantRepository.findByEventAndEditToken(event.id, editToken)
+      : undefined;
+    if (participant?.eventId !== event.id) {
+      throw AppError.notFound('Participant not found');
+    }
+
+    const avail = await participantRepository.findAvailabilitiesByParticipant(participant.id);
+
+    return {
+      id: participant.id,
+      name: participant.name,
+      email: participant.email,
+      availabilities: this.groupAvailabilities(avail),
+      editToken: participant.editToken ?? undefined,
+      createdAt: participant.createdAt instanceof Date
+        ? participant.createdAt.toISOString()
+        : new Date(participant.createdAt).toISOString(),
+      updatedAt: participant.updatedAt instanceof Date
+        ? participant.updatedAt.toISOString()
+        : new Date(participant.updatedAt).toISOString(),
     };
   }
 

@@ -152,6 +152,14 @@
         </div>
       <% } %>
 
+      <div class="alert alert-info" id="editLinkBox" role="status" hidden style="flex-direction: column; align-items: stretch; gap: 8px;">
+        <span>Garde ce lien personnel pour revenir modifier ta réponse, même depuis un autre appareil :</span>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="editLinkInput" readonly style="flex: 1; min-width: 0;" onclick="this.select()">
+          <button type="button" id="editLinkCopy" class="btn btn-ghost" style="flex-shrink: 0;">Copier</button>
+        </div>
+      </div>
+
       <% if (error) { %>
         <div class="alert alert-error" role="alert">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -170,6 +178,8 @@
 
       <form method="POST" action="/e/<%= token %>" id="voteForm" data-token="<%= token %>">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="editToken" id="editToken" value="">
+
 
         <div class="form-group">
           <label for="name" class="label">Votre nom *</label>

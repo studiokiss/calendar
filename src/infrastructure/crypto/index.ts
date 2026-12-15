@@ -7,4 +7,5 @@ export {
   generateApiKey,
   generateCsrfToken,
   generateWebhookSecret,
+  generateEditToken,
 } from './token.js';

@@ -46,6 +46,19 @@ export class ParticipantRepository {
     return result[0];
   }
 
+  async findByEventAndEditToken(
+    eventId: string,
+    editToken: string
+  ): Promise<Participant | undefined> {
+    const db = getDb();
+    const result = await db
+      .select()
+      .from(participants)
+      .where(and(eq(participants.eventId, eventId), eq(participants.editToken, editToken)))
+      .limit(1);
+    return result[0];
+  }
+
   async update(
     id: string,
     data: Partial<Omit<Participant, 'id' | 'createdAt'>>

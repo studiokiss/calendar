@@ -11,6 +11,10 @@ export const participants = sqliteTable(
       .references(() => events.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     email: text('email'), // Optionnel
+    // Secret remis au participant : seul son porteur peut rééditer sa réponse.
+    // Nullable au niveau SQL pour la migration des lignes existantes (backfill),
+    // mais toujours renseigné à la création.
+    editToken: text('edit_token'),
     ipAddress: text('ip_address'), // Pour audit
     userAgent: text('user_agent'), // Pour audit
     createdAt: integer('created_at', { mode: 'timestamp' })
@@ -23,6 +27,7 @@ export const participants = sqliteTable(
   (table) => [
     index('participants_event_id_idx').on(table.eventId),
     index('participants_event_name_idx').on(table.eventId, table.name),
+    index('participants_edit_token_idx').on(table.editToken),
   ]
 );
 

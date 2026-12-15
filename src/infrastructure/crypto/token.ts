@@ -12,6 +12,11 @@ export function generateWebhookSecret(): string {
   return randomBytes(32).toString('hex');
 }
 
+// 32 caractères hex : même format que le backfill SQL hex(randomblob(16))
+export function generateEditToken(): string {
+  return randomBytes(16).toString('hex');
+}
+
 export function generateSessionId(): string {
   return randomBytes(32).toString('hex');
 }

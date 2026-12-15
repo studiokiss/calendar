@@ -52,6 +52,40 @@ function calculateHeatmap(
   return matrix;
 }
 
+// Rendu de la page de vote. Centralisé car appelé au GET, aux erreurs de
+// validation et aux refus d'écriture (nom déjà pris, lien de modif invalide).
+interface VoteEvent {
+  title: string;
+  description: string | null;
+  dates: string;
+  timeStart: string;
+  timeEnd: string;
+  participants: { availabilities: { date: string; timeSlot: string }[]; name: string }[];
+}
+
+function renderVote(
+  req: Request,
+  res: Response,
+  event: VoteEvent,
+  opts: { token: string; error?: string | null; success?: boolean; formData?: unknown }
+): void {
+  const dates = parseDatesFromDb(event.dates);
+  const timeSlots = generateTimeSlots(event.timeStart, event.timeEnd);
+  const availabilityMatrix = calculateHeatmap(dates, timeSlots, event.participants);
+
+  res.render('public/vote', {
+    event: { title: event.title, description: event.description, dates, timeSlots },
+    token: opts.token,
+    availabilityMatrix,
+    participants: event.participants.map((p) => ({ name: p.name })),
+    totalParticipants: event.participants.length,
+    csrfToken: req.csrfToken,
+    success: opts.success ?? false,
+    error: opts.error ?? null,
+    formData: opts.formData ?? null,
+  });
+}
+
 // Helper for 404 response
 function show404(res: Response): void {
   res.status(404)
@@ -81,27 +115,9 @@ publicRoutes.get(
         show404(res); return;
       }
 
-      const dates = parseDatesFromDb(event.dates);
-      const timeSlots = generateTimeSlots(event.timeStart, event.timeEnd);
-      const availabilityMatrix = calculateHeatmap(dates, timeSlots, event.participants);
-
-      res.render('public/vote', {
-        event: {
-          title: event.title,
-          description: event.description,
-          dates,
-          timeSlots,
-        },
+      renderVote(req, res, event, {
         token,
-        availabilityMatrix,
-        participants: event.participants.map(p => ({
-          name: p.name,
-        })),
-        totalParticipants: event.participants.length,
-        csrfToken: req.csrfToken,
         success: req.query.success === 'true',
-        error: null,
-        formData: null,
       });
     } catch (error) {
       next(error);
@@ -147,23 +163,8 @@ publicRoutes.post(
       });
 
       if (!result.success) {
-        const dates = parseDatesFromDb(event.dates);
-        const timeSlots = generateTimeSlots(event.timeStart, event.timeEnd);
-        const availabilityMatrix = calculateHeatmap(dates, timeSlots, event.participants);
-
-        res.render('public/vote', {
-          event: {
-            title: event.title,
-            description: event.description,
-            dates,
-            timeSlots,
-          },
+        renderVote(req, res, event, {
           token,
-          availabilityMatrix,
-          participants: event.participants.map(p => ({ name: p.name })),
-          totalParticipants: event.participants.length,
-          csrfToken: req.csrfToken,
-          success: false,
           error: result.error.issues[0]?.message ?? 'Veuillez remplir tous les champs requis',
           formData: body,
         });
@@ -171,32 +172,46 @@ publicRoutes.post(
       }
 
       const { name, email } = result.data;
+      const editToken = typeof body.editToken === 'string' && body.editToken ? body.editToken : undefined;
 
-      // Check if participant with same name exists
-      const existingParticipant = event.participants.find(
-        p => p.name.toLowerCase() === name.toLowerCase()
-      );
-
-      let participantId: string;
-      if (existingParticipant) {
-        // Update existing participant
-        const updated = await participantService.update(token, existingParticipant.id, {
-          email,
-          availabilities: availability,
-        });
-        participantId = updated.id;
+      // Le secret editToken, remis au participant lors de sa première réponse,
+      // est la seule preuve d'identité : sans lui, impossible de modifier la
+      // réponse d'autrui, même en connaissant le lien de l'événement.
+      let ownerToken: string | undefined;
+      if (editToken) {
+        try {
+          const updated = await participantService.update(token, editToken, {
+            name,
+            email,
+            availabilities: availability,
+          });
+          ownerToken = updated.editToken;
+        } catch {
+          renderVote(req, res, event, {
+            token,
+            error: "Lien de modification invalide. Rouvre le lien obtenu lors de l'enregistrement de ta réponse.",
+            formData: body,
+          });
+          return;
+        }
       } else {
-        // Create new participant
-        const created = await participantService.create(token, {
-          name,
-          email,
-          availabilities: availability,
-        });
-        participantId = created.id;
+        const nameTaken = event.participants.some(
+          (p) => p.name.toLowerCase() === name.toLowerCase()
+        );
+        if (nameTaken) {
+          renderVote(req, res, event, {
+            token,
+            error: 'Ce nom a déjà répondu. Pour modifier cette réponse, rouvre le lien de modification obtenu lors de son enregistrement.',
+            formData: body,
+          });
+          return;
+        }
+        const created = await participantService.create(token, { name, email, availabilities: availability });
+        ownerToken = created.editToken;
       }
 
-      // pid permet au client de mémoriser le participant (localStorage) pour la ré-édition
-      res.redirect(`/e/${token}?success=true&pid=${participantId}`);
+      // p = editToken : le client le mémorise (localStorage) pour la ré-édition
+      res.redirect(`/e/${token}?success=true&p=${ownerToken ?? ''}`);
     } catch (error) {
       next(error);
     }
